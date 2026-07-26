@@ -1,0 +1,84 @@
+════════════════════════════════════════════════════════════════════════
+  THE GRAVEYARD  ·  deep-space survey vessel
+  Three crew modules sit on the rim of a 1 km parabolic scanner dish.
+  A mag tram circles the rim, linking them (~15 min MOD → MOD).
+════════════════════════════════════════════════════════════════════════
+
+                                       ┌───────────┐
+                                       │  MOD · A  │
+                                       └─────┬─────┘
+                                             │
+                                             │
+                                             │
+                                    _________●_________
+                              /                             \
+                           /                                   \
+                         /                                       \
+                       /                                           \
+                      /                                             \
+                     /             T H E   L A N T E R N             \
+    ┌───────────┐   |                                                 |   ┌───────────┐
+    │  MOD · B  ┤───●                      ( ◎ )                      ●───├  MOD · C  │
+    └───────────┘   |                 jump capacitor                  |   └───────────┘
+                     \                                               /
+                      \             1 km parabolic dish             /
+                       \                                           /
+                         \                                       /
+                           \                                   /
+                              \                             /
+                                    ___________________
+
+   ● = tram dock / station        ( ◎ ) = the Jump Capacitor
+
+────────────────────────────────────────────────────────────────────────
+  WHAT'S IN EACH MODULE
+────────────────────────────────────────────────────────────────────────
+  MOD · A   command deck — main bridge, astrogation, helm, briefing room
+  MOD · B   science — primary lab, data processing, spectral analysis
+  MOD · C   emergency shuttle — reinforced hull, stronger thrusters,
+            4 cryopods, MAIN ENGINEERING (dish thruster) + the JUMP DRIVE
+  LANTERN   1 km scanner dish; the JUMP CAPACITOR sits at its center
+  TRAM      mag rail around the rim; runs even in jump space; the three
+            module docks are its only stops
+
+  Every module also has: computer (Keeper terminal) · life support ·
+  engine · cabin (galley + med station) · cryo · thruster · dock
+
+────────────────────────────────────────────────────────────────────────
+  MODULE INTERIORS   (every room has a Keeper terminal)
+────────────────────────────────────────────────────────────────────────
+
+    MOD · A  command              MOD · B  science
+   ┌────────┬────────┬────────┐  ┌────────┬────────┬────────┐
+   │ BRIDGE │COMPUTER│  LIFE  │  │  LAB   │COMPUTER│  LIFE  │
+   │ helm   │ Keeper │support │  │ data   │ Keeper │support │
+   ├────────┼────────┼────────┤  ├────────┼────────┼────────┤
+   │ ENGINE │ CABIN  │  CRYO  │  │ ENGINE │ CABIN  │  CRYO  │
+   │        │galley/ │ 2 pods │  │        │galley/ │ 2 pods │
+   │        │ med    │        │  │        │ med    │        │
+   ├────────┴───┬────┴────────┤  ├────────┴───┬────┴────────┤
+   │  THRUSTER  │    DOCK     │  │  THRUSTER  │    DOCK     │
+   │            │airlock/cargo│  │            │airlock/cargo│
+   └────────────┴─────────────┘  └────────────┴─────────────┘
+
+    MOD · C  emergency shuttle (reinforced hull · stronger thrust)
+   ┌──────────┬──────────┬──────────┐
+   │ MAIN ENG.│ COMPUTER │   LIFE   │
+   │ dish thr.│  Keeper  │ support  │
+   ├──────────┼──────────┼──────────┤
+   │JUMP DRIVE│  CABIN   │   CRYO   │
+   │  [ULF]   │galley/med│  4 pods  │
+   ├──────────┴────┬─────┴──────────┤
+   │ MAIN THRUSTERS│      DOCK      │
+   └───────────────┴────────────────┘
+
+────────────────────────────────────────────────────────────────────────
+  DAMAGE AS THE LOOP PROGRESSES
+────────────────────────────────────────────────────────────────────────
+   13:41  tram strikes Furn → TRAM derails 50 m from MOD.B dock
+   13:52  loose O2 tank hits the JUMP CAPACITOR → destroyed
+   20:49  grave-pylon spears MOD.B → MOD.B & Gina destroyed
+   20:56  MOD.B wreckage shreds the dish between MOD.A and MOD.C
+   23:16+ MOD.A torn apart, room by room
+   23:48  MOD.C pulled from the dish, falls intact into The Void
+════════════════════════════════════════════════════════════════════════

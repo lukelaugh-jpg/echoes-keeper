@@ -1,0 +1,741 @@
+<meta charset="utf-8">
+<title>KEEPER — Shipboard Intelligence // The Graveyard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<style>
+/* ═══════════════════════════════════════════════════════════════════════
+   KEEPER TERMINAL — deliberately single-theme. This is a green-phosphor
+   CRT in a 1979 spaceship; a light mode would break the fiction, so the
+   palette is committed rather than tokenised for two grounds.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root{
+  --void:#010603;          /* behind the glass */
+  --scr:#031108;           /* screen ground   */
+  --scr-lift:#051a0c;
+  --ink:#52ff8a;           /* live phosphor   */
+  --ink-hi:#c8ffdc;
+  --ink-mid:#2bdc63;
+  --ink-dim:#17913f;
+  --ink-faint:#0d5526;
+  --rule:#0f5f2c;
+  --amber:#ffb43a;
+  --red:#ff4a3d;
+  --glow:rgba(82,255,138,.40);
+  --mono:Monaco,"Andale Mono","Courier New",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--void);color:var(--ink);font-family:var(--mono);
+  font-size:14px;line-height:1.6;letter-spacing:.04em;
+  padding:10px;min-height:100%;
+  text-shadow:0 0 1px var(--glow),0 0 7px var(--glow);
+}
+::selection{background:var(--ink-dim);color:#001a08}
+
+/* ── the tube ─────────────────────────────────────────────────── */
+.tube{
+  position:relative;min-height:calc(100vh - 20px);
+  background:
+    radial-gradient(120% 100% at 50% 0%,#0a2a15 0%,var(--scr) 55%,#020a05 100%);
+  border-radius:16px/22px;
+  box-shadow:
+    inset 0 0 90px rgba(0,0,0,.85),
+    inset 0 0 160px rgba(6,60,26,.30),
+    0 0 0 2px #071a0d, 0 0 0 6px #04120a, 0 0 34px rgba(20,120,55,.22);
+  overflow:hidden;
+  padding:20px 22px 16px;
+}
+/* scanlines */
+.tube::before{
+  content:"";position:absolute;inset:0;z-index:6;pointer-events:none;
+  background:repeating-linear-gradient(180deg,
+    rgba(0,0,0,.34) 0 1px, rgba(0,0,0,0) 1px 3px);
+  mix-blend-mode:multiply;
+}
+/* vignette + corner curvature */
+.tube::after{
+  content:"";position:absolute;inset:0;z-index:7;pointer-events:none;
+  background:
+    radial-gradient(130% 120% at 50% 50%, rgba(0,0,0,0) 52%, rgba(0,0,0,.72) 100%);
+  border-radius:16px/22px;
+}
+/* slow bloom sweep + mains flicker */
+.sweep{position:absolute;left:0;right:0;height:22%;z-index:5;pointer-events:none;
+  background:linear-gradient(180deg,rgba(82,255,138,0),rgba(82,255,138,.055),rgba(82,255,138,0));
+  animation:sweep 7.5s linear infinite}
+@keyframes sweep{0%{top:-25%}100%{top:105%}}
+.tube{animation:mains 5.5s steps(60) infinite}
+@keyframes mains{0%,97%{opacity:1}98%{opacity:.965}99%{opacity:1}99.5%{opacity:.98}}
+
+/* ── header ───────────────────────────────────────────────────── */
+.hdr{position:relative;z-index:4}
+.hdr-top{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.wordmark{font-size:26px;letter-spacing:.42em;color:var(--ink-hi);
+  text-shadow:0 0 4px var(--glow),0 0 18px var(--glow),0 0 40px rgba(82,255,138,.3)}
+.wordmark span{color:var(--ink)}
+.subm{font-size:11px;letter-spacing:.2em;color:var(--ink-dim);padding-bottom:4px}
+.hdr-right{margin-left:auto;text-align:right;font-size:11px;letter-spacing:.16em;color:var(--ink-dim);line-height:1.7}
+.hdr-right .sect{color:var(--amber);letter-spacing:.2em;
+  text-shadow:0 0 6px rgba(255,180,58,.45),0 0 16px rgba(255,180,58,.24)}
+.rule{border:0;height:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  margin:12px 0 0;box-shadow:0 0 8px rgba(20,120,55,.5)}
+.rule.thin{border-bottom:none;margin:10px 0}
+
+/* ── tab bar ──────────────────────────────────────────────────── */
+nav{position:relative;z-index:4;display:flex;flex-wrap:wrap;gap:0;margin:12px 0 0}
+.tab{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  background:none;border:1px solid var(--rule);border-right-width:0;color:var(--ink-dim);
+  padding:9px 16px;cursor:pointer;text-shadow:inherit}
+.tab:last-of-type{border-right-width:1px}
+.tab:hover{color:var(--ink);background:rgba(20,120,55,.14)}
+.tab[aria-selected="true"]{background:var(--ink-mid);color:#001a08;text-shadow:none;
+  box-shadow:0 0 14px rgba(43,220,99,.55)}
+.tab .ix{color:var(--ink-faint);margin-right:9px}
+.tab[aria-selected="true"] .ix{color:#00330f}
+.tab.warden{margin-left:auto;border-left-width:1px;color:var(--amber);border-color:#6b4a12}
+.tab.warden[aria-selected="true"]{background:var(--amber);color:#241300;box-shadow:0 0 14px rgba(255,180,58,.5)}
+.tab:focus-visible{outline:2px solid var(--ink-hi);outline-offset:-3px}
+
+/* ── panels ───────────────────────────────────────────────────── */
+main{position:relative;z-index:4;padding-top:18px}
+.panel{display:none}
+.panel.on{display:block}
+h2.sec{font-size:12px;letter-spacing:.24em;color:var(--ink-dim);font-weight:400;
+  margin:0 0 12px;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+h2.sec::before{content:"▚";color:var(--ink-faint)}
+h2.sec::after{content:"";flex:1;border-top:1px solid var(--rule)}
+.grid{display:grid;gap:18px}
+@media(min-width:900px){.grid.two{grid-template-columns:1fr 1fr}
+  .grid.wide{grid-template-columns:1.5fr 1fr}}
+
+/* framed block w/ corner brackets */
+.frame{position:relative;border:1px solid var(--rule);padding:15px 16px;background:rgba(5,26,12,.42)}
+.frame::before,.frame::after{content:"";position:absolute;width:9px;height:9px;border:1px solid var(--ink-dim)}
+.frame::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.frame::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.frame > .ttl{position:absolute;top:-9px;left:12px;background:var(--scr);padding:0 8px;
+  font-size:10px;letter-spacing:.2em;color:var(--ink-dim);text-transform:uppercase}
+
+/* ── keeper log ───────────────────────────────────────────────── */
+.log{min-height:250px;max-height:44vh;overflow-y:auto;padding-right:6px}
+.log .l{white-space:pre-wrap}
+/* semantic ink — global so the boot log and the session log agree */
+.k{color:var(--ink)}
+.u{color:var(--amber)}
+.sys{color:var(--ink-faint)}
+.err{color:var(--red);text-shadow:0 0 6px rgba(255,74,61,.5)}
+.ok{color:var(--ink-hi)}
+.standby{text-align:center;padding:30px 0 22px}
+.standby pre{margin:0;font-size:clamp(8px,1.5vw,13px);line-height:1.3;color:var(--ink-dim);
+  overflow-x:auto;white-space:pre;letter-spacing:0;text-shadow:0 0 2px var(--glow),0 0 9px var(--glow)}
+.standby .cl{font-size:10px;letter-spacing:.34em;color:var(--ink-faint);margin-top:16px}
+.cur{display:inline-block;width:9px;height:15px;background:var(--ink);vertical-align:-2px;margin-left:3px;
+  box-shadow:0 0 8px var(--glow);animation:cb 1.05s steps(1) infinite}
+@keyframes cb{50%{opacity:0}}
+
+/* ── menu options ─────────────────────────────────────────────── */
+.menu{display:flex;flex-direction:column;gap:3px;margin-top:14px;border-top:1px solid var(--rule);padding-top:14px}
+.mi{display:flex;align-items:baseline;gap:11px;font-family:var(--mono);font-size:13px;letter-spacing:.08em;
+  background:none;border:0;border-left:2px solid transparent;color:var(--ink-mid);
+  padding:6px 10px;cursor:pointer;text-align:left;text-transform:uppercase;text-shadow:inherit}
+.mi:hover{color:var(--ink-hi);background:rgba(20,120,55,.16);border-left-color:var(--ink)}
+.mi .key{color:var(--amber);flex:none}
+.mi.back{color:var(--ink-faint)}
+.mi:focus-visible{outline:1px solid var(--ink-hi);outline-offset:-1px}
+.codebar{display:flex;gap:10px;align-items:center;margin-top:14px;border-top:1px solid var(--rule);padding-top:14px}
+.codebar label{font-size:11px;letter-spacing:.16em;color:var(--ink-dim)}
+.codebar input{flex:1;max-width:180px;background:#010a05;border:1px solid var(--rule);color:var(--amber);
+  font-family:var(--mono);font-size:17px;letter-spacing:.4em;padding:8px 11px;text-transform:uppercase;
+  text-shadow:0 0 7px rgba(255,180,58,.5)}
+.codebar input:focus{outline:1px solid var(--ink);background:#02150a}
+.btn{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  background:none;border:1px solid var(--rule);color:var(--ink);padding:8px 14px;cursor:pointer;text-shadow:inherit}
+.btn:hover{background:var(--ink-mid);color:#001a08;text-shadow:none}
+.btn:active{transform:translateY(1px)}
+.btn.on{background:var(--ink-mid);color:#001a08;text-shadow:none}
+.btn.amber{color:var(--amber);border-color:#6b4a12}
+.btn.amber:hover,.btn.amber.on{background:var(--amber);color:#241300}
+.btn:focus-visible{outline:2px solid var(--ink-hi);outline-offset:2px}
+
+/* ── schematic ────────────────────────────────────────────────── */
+pre.art{margin:0;font-family:var(--mono);font-size:12px;line-height:1.25;color:var(--ink);
+  overflow-x:auto;white-space:pre;letter-spacing:0;
+  text-shadow:0 0 2px var(--glow),0 0 10px var(--glow)}
+@media(max-width:700px){pre.art{font-size:9px}}
+.legend{display:flex;gap:24px;flex-wrap:wrap;font-size:11px;letter-spacing:.1em;color:var(--ink-dim);margin-top:14px}
+dl.mods{margin:0;display:grid;gap:9px}
+dl.mods > div{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:baseline}
+dl.mods dt{color:var(--amber);font-size:12px;letter-spacing:.14em}
+dl.mods dd{margin:0;color:var(--ink-mid);font-size:12.5px}
+.tramnote{font-size:12px;color:var(--ink-dim);margin-top:14px;border-top:1px solid var(--rule);padding-top:12px}
+.tramnote b{color:var(--ink)}
+
+/* ── med scan ─────────────────────────────────────────────────── */
+table.med{width:100%;border-collapse:collapse;font-size:12.5px}
+table.med td{padding:6px 9px;border-bottom:1px solid rgba(15,95,44,.5);color:var(--ink-mid);vertical-align:top}
+table.med td.lv{color:var(--amber);width:5.5em;white-space:nowrap;letter-spacing:.12em}
+.crewgrid{display:grid;gap:14px}
+@media(min-width:560px){.crewgrid{grid-template-columns:1fr 1fr}}
+.crewbox{border:1px solid var(--rule);padding:12px 13px;background:rgba(5,26,12,.5)}
+.crewbox .cid{font-size:10px;letter-spacing:.24em;color:var(--ink-faint);margin-bottom:9px}
+.crewbox .row{display:flex;align-items:center;gap:12px}
+.crewbox .n{font-size:31px;color:var(--amber);min-width:1.3em;text-align:center;line-height:1;
+  font-variant-numeric:tabular-nums;text-shadow:0 0 8px rgba(255,180,58,.5)}
+.bars{flex:1;font-size:15px;letter-spacing:.16em;color:var(--ink-dim)}
+.bars b{color:var(--amber);font-weight:400}
+.crewbox .eff{font-size:10.5px;color:var(--ink-faint);margin-top:9px;min-height:2.6em;line-height:1.45;letter-spacing:.05em}
+.crewbox.crit{border-color:#7a2a22}
+.crewbox.crit .eff{color:var(--red)}
+.sq{width:28px;height:28px;font-size:15px;line-height:1;background:none;border:1px solid var(--rule);
+  color:var(--ink);cursor:pointer;font-family:var(--mono);text-shadow:inherit;flex:none}
+.sq:hover{background:var(--ink-mid);color:#001a08;text-shadow:none}
+
+/* ── audio ────────────────────────────────────────────────────── */
+.dials{display:grid;gap:14px}
+@media(min-width:620px){.dials{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:980px){.dials{grid-template-columns:repeat(4,1fr)}}
+.dial{border:1px solid var(--rule);padding:11px 12px;background:rgba(5,26,12,.5)}
+.dial .dl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.18em;color:var(--ink-dim)}
+.dial .dl b{color:var(--amber);font-weight:400;font-variant-numeric:tabular-nums}
+.dial .meter{font-size:13px;letter-spacing:.1em;color:var(--ink-faint);margin-top:7px;white-space:nowrap;overflow:hidden}
+.dial .meter b{color:var(--amber);font-weight:400}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;background:none;margin:5px 0 0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--rule)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:14px;background:var(--amber);
+  margin-top:-6px;box-shadow:0 0 8px rgba(255,180,58,.6)}
+input[type=range]::-moz-range-track{height:2px;background:var(--rule)}
+input[type=range]::-moz-range-thumb{width:11px;height:14px;border:0;border-radius:0;background:var(--amber)}
+input[type=range]:focus-visible{outline:1px solid var(--ink-hi);outline-offset:3px}
+.pads{display:flex;flex-wrap:wrap;gap:9px;margin-top:4px}
+.pad{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  background:rgba(5,26,12,.6);border:1px solid var(--rule);color:var(--ink);padding:11px 14px;
+  cursor:pointer;min-width:104px;text-align:center;text-shadow:inherit}
+.pad:hover{background:var(--ink-mid);color:#001a08;text-shadow:none}
+.pad.on{background:var(--amber);color:#241300;text-shadow:none}
+.pad .sub{display:block;font-size:9px;letter-spacing:.08em;color:var(--ink-faint);margin-top:4px}
+.pad:hover .sub,.pad.on .sub{color:inherit;opacity:.7}
+.dz{border:1px dashed var(--rule);padding:13px;text-align:center;font-size:11px;letter-spacing:.1em;
+  color:var(--ink-faint);cursor:pointer;text-transform:uppercase}
+.dz:hover,.dz.drag{border-color:var(--amber);color:var(--amber);background:rgba(255,180,58,.06)}
+.tracks{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.trk{display:flex;align-items:center;gap:11px;border:1px solid var(--rule);padding:8px 11px;background:rgba(5,26,12,.5)}
+.trk .nm{flex:1;font-size:11.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk .du{font-size:10px;color:var(--ink-faint);flex:none;font-variant-numeric:tabular-nums}
+.trk input[type=range]{width:86px;flex:none}
+.trk .btn{padding:6px 10px;font-size:10px;min-width:56px}
+.trk .rm{background:none;border:0;color:var(--ink-faint);cursor:pointer;font-size:14px;padding:0 3px;
+  font-family:var(--mono);text-shadow:inherit}
+.trk .rm:hover{color:var(--red)}
+.note{font-size:11px;letter-spacing:.05em;color:var(--ink-faint);line-height:1.65;margin-top:13px}
+.note b{color:var(--ink-dim)}
+.sub-h{font-size:10px;letter-spacing:.2em;color:var(--ink-faint);text-transform:uppercase;
+  margin:20px 0 9px;border-bottom:1px solid rgba(15,95,44,.45);padding-bottom:6px}
+
+/* ── status footer ────────────────────────────────────────────── */
+.status{position:relative;z-index:4;margin-top:24px;border-top:1px solid var(--rule);padding-top:10px;
+  display:flex;gap:20px;flex-wrap:wrap;font-size:10.5px;letter-spacing:.16em;color:var(--ink-faint)}
+.status .fault{color:var(--red)}
+.status .ok{color:var(--ink-dim)}
+
+/* ── boot ─────────────────────────────────────────────────────── */
+#boot{position:fixed;inset:0;z-index:60;background:var(--void);padding:34px 30px;
+  font-size:13px;line-height:1.85;color:var(--ink);overflow:hidden;cursor:pointer}
+#boot .bl{white-space:pre-wrap}
+#boot .skip{position:absolute;bottom:20px;right:26px;font-size:10px;letter-spacing:.2em;color:var(--ink-faint)}
+#boot.gone{display:none}
+
+@media(prefers-reduced-motion:reduce){
+  .tube,.sweep{animation:none}
+  .cur{animation:none}
+  .sweep{display:none}
+}
+</style>
+
+<div id="boot" onclick="endBoot()"><div id="bootlog"></div><div class="skip">CLICK OR PRESS ANY KEY TO CONTINUE</div></div>
+
+<div class="tube">
+  <div class="sweep"></div>
+
+  <header class="hdr">
+    <div class="hdr-top">
+      <div class="wordmark">KEEPE<span>R</span></div>
+      <div class="subm">SHIPBOARD INTELLIGENCE · NODE 03</div>
+      <div class="hdr-right">
+        <div class="sect">SECTOR SQ79</div>
+        THE GRAVEYARD · SURVEY VESSEL
+      </div>
+    </div>
+    <hr class="rule">
+  </header>
+
+  <nav role="tablist" aria-label="Terminal sections">
+    <button class="tab" role="tab" aria-selected="true"  data-p="keeper"    onclick="show('keeper')"><span class="ix">01</span>Keeper</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="schematic" onclick="show('schematic')"><span class="ix">02</span>Schematic</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="med"       onclick="show('med')"><span class="ix">03</span>Med Scan</button>
+    <button class="tab warden" role="tab" aria-selected="false" data-p="audio" onclick="show('audio')"><span class="ix">04</span>Audio · Warden</button>
+  </nav>
+
+  <main>
+    <!-- ══ 01 KEEPER ══ -->
+    <section class="panel on" id="p-keeper" role="tabpanel">
+      <div class="frame">
+        <span class="ttl">Interactive Session</span>
+        <div class="log" id="log"></div>
+        <div id="menu" class="menu"></div>
+        <div id="codebar"></div>
+      </div>
+      <div class="note">Terminals in every room reach all ship functions through Keeper. Keeper answers plainly — and refuses anything needing a <b>Command Code</b>. Press a letter key to select, or click.</div>
+    </section>
+
+    <!-- ══ 02 SCHEMATIC ══ -->
+    <section class="panel" id="p-schematic" role="tabpanel">
+      <h2 class="sec">Structural schematic · hull &amp; rim</h2>
+      <div class="frame">
+        <span class="ttl">The Graveyard</span>
+        <pre class="art">                                       ┌───────────┐
+                                       │  MOD · A  │
+                                       └─────┬─────┘
+                                             │
+                                             │
+                                             │
+                                    _________●_________
+                              /                             \
+                           /                                   \
+                         /                                       \
+                       /                                           \
+                      /                                             \
+                     /             T H E   L A N T E R N             \
+    ┌───────────┐   |                                                 |   ┌───────────┐
+    │  MOD · B  ┤───●                      ( ◎ )                      ●───├  MOD · C  │
+    └───────────┘   |                 jump capacitor                  |   └───────────┘
+                     \                                               /
+                      \             1 km parabolic dish             /
+                       \                                           /
+                         \                                       /
+                           \                                   /
+                              \                             /
+                                    ___________________</pre>
+        <div class="legend">
+          <span>● TRAM DOCK / STATION</span><span>( ◎ ) JUMP CAPACITOR</span><span>─── AIRLOCK COUPLING</span>
+        </div>
+      </div>
+
+      <h2 class="sec" style="margin-top:22px">Module manifest</h2>
+      <div class="frame">
+        <span class="ttl">Contents</span>
+        <dl class="mods">
+          <div><dt>MOD · A</dt><dd>Command deck — main bridge, astrogation, helm control, briefing room.</dd></div>
+          <div><dt>MOD · B</dt><dd>Science — primary laboratory, data processing, spectral analysis.</dd></div>
+          <div><dt>MOD · C</dt><dd>Emergency shuttle — reinforced hull, uprated thrusters, 4 cryopods, main engineering (dish thruster) and the <b>jump drive</b>.</dd></div>
+          <div><dt>LANTERN</dt><dd>1 km parabolic scanner dish. The Jump Capacitor sits at its center.</dd></div>
+          <div><dt>TRAM</dt><dd>Mag rail around the rim. Runs even in jump space. The three module docks are its only stops.</dd></div>
+        </dl>
+        <div class="tramnote">Every module also carries: <b>computer</b> (Keeper terminal) · <b>life support</b> · <b>engine</b> · <b>cabin</b> (galley + med station) · <b>cryo</b> · <b>thruster</b> · <b>dock</b>. Transit time is roughly <b>15 minutes</b> module-to-module. Each module can detach and fly as a shuttle.</div>
+      </div>
+
+      <h2 class="sec" style="margin-top:22px">Deck plans · every room has a terminal</h2>
+      <div class="frame">
+        <span class="ttl">Interiors</span>
+        <pre class="art">    MOD · A  command              MOD · B  science
+   ┌────────┬────────┬────────┐  ┌────────┬────────┬────────┐
+   │ BRIDGE │COMPUTER│  LIFE  │  │  LAB   │COMPUTER│  LIFE  │
+   │ helm   │ Keeper │support │  │ data   │ Keeper │support │
+   ├────────┼────────┼────────┤  ├────────┼────────┼────────┤
+   │ ENGINE │ CABIN  │  CRYO  │  │ ENGINE │ CABIN  │  CRYO  │
+   │        │galley/ │ 2 pods │  │        │galley/ │ 2 pods │
+   │        │ med    │        │  │        │ med    │        │
+   ├────────┴───┬────┴────────┤  ├────────┴───┬────┴────────┤
+   │  THRUSTER  │    DOCK     │  │  THRUSTER  │    DOCK     │
+   │            │airlock/cargo│  │            │airlock/cargo│
+   └────────────┴─────────────┘  └────────────┴─────────────┘
+
+    MOD · C  emergency shuttle (reinforced hull · stronger thrust)
+   ┌──────────┬──────────┬──────────┐
+   │ MAIN ENG.│ COMPUTER │   LIFE   │
+   │ dish thr.│  Keeper  │ support  │
+   ├──────────┼──────────┼──────────┤
+   │JUMP DRIVE│  CABIN   │   CRYO   │
+   │  [ULF]   │galley/med│  4 pods  │
+   ├──────────┴────┬─────┴──────────┤
+   │ MAIN THRUSTERS│      DOCK      │
+   └───────────────┴────────────────┘</pre>
+      </div>
+    </section>
+
+    <!-- ══ 03 MED SCAN ══ -->
+    <section class="panel" id="p-med" role="tabpanel">
+      <h2 class="sec">Jump sickness · field guide</h2>
+      <div class="grid two">
+        <div class="frame">
+          <span class="ttl">Protocol</span>
+          <div class="note" style="margin-top:0">Humans awake while traveling in <b>jump space</b> suffer jump sickness. Every <b>10 minutes</b>, make a <b>BODY or SANITY Save</b> — player's choice. Each failed Save adds <b>one level</b>. Exiting jump space, or entering cryosleep, <b>immediately clears all levels</b>.</div>
+          <table class="med" style="margin-top:12px">
+            <tr><td class="lv">LVL 1</td><td>Crawling skin — all BODY [-].</td></tr>
+            <tr><td class="lv">LVL 2</td><td>+1d5 Stress.</td></tr>
+            <tr><td class="lv">LVL 3</td><td>Visions — all SANITY [-].</td></tr>
+            <tr><td class="lv">LVL 4</td><td>+1d5 Stress.</td></tr>
+            <tr><td class="lv">LVL 5</td><td>PANIC CHECK every 10 minutes.</td></tr>
+          </table>
+        </div>
+        <div class="frame">
+          <span class="ttl">Crew Exposure</span>
+          <div class="crewgrid" id="crew"></div>
+          <div class="note">Androids don't take jump sickness — they malfunction instead. Ask the Warden.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 04 AUDIO (Warden) ══ -->
+    <section class="panel" id="p-audio" role="tabpanel">
+      <h2 class="sec">Ship speaker · audio subsystem</h2>
+      <div class="frame">
+        <span class="ttl">Warden Control</span>
+        <div class="dials">
+          <div class="dial"><div class="dl"><span>MASTER</span><b id="v-master">80</b></div>
+            <div class="meter" id="m-master"></div><input type="range" id="d-master" min="0" max="100" value="80" aria-label="Master volume" oninput="setFx('master',this.value)"></div>
+          <div class="dial"><div class="dl"><span>LO-FI</span><b id="v-lofi">30</b></div>
+            <div class="meter" id="m-lofi"></div><input type="range" id="d-lofi" min="0" max="100" value="30" aria-label="Lo-fi amount" oninput="setFx('lofi',this.value)"></div>
+          <div class="dial"><div class="dl"><span>REVERB</span><b id="v-reverb">25</b></div>
+            <div class="meter" id="m-reverb"></div><input type="range" id="d-reverb" min="0" max="100" value="25" aria-label="Reverb amount" oninput="setFx('reverb',this.value)"></div>
+          <div class="dial"><div class="dl"><span>CRACKLE</span><b id="v-crackle">15</b></div>
+            <div class="meter" id="m-crackle"></div><input type="range" id="d-crackle" min="0" max="100" value="15" aria-label="Crackle amount" oninput="setFx('crackle',this.value)"></div>
+        </div>
+        <div class="note"><b>Everything routes through these dials.</b> Raise LO-FI, REVERB and CRACKLE as the loop decays — see the Warden Console's Refrain tab — to rot Grey's song into dread. Click any control once to wake the audio engine.</div>
+
+        <div class="sub-h">Generated — no files required</div>
+        <div class="pads" id="genPads"></div>
+
+        <div class="sub-h">Background loops — your own files, played on repeat</div>
+        <div class="dz" id="dzLoop">+ drop audio here, or click to choose &nbsp;·&nbsp; m4a · mp3 · wav · ogg · flac</div>
+        <input type="file" id="fLoop" accept="audio/*,.m4a,.mp4,.aac,.mp3,.wav,.ogg,.oga,.flac" multiple hidden>
+        <div class="tracks" id="loopList"></div>
+
+        <div class="sub-h">One-shot pads — short clips, fire once per tap</div>
+        <div class="dz" id="dzPad">+ drop audio here, or click to choose</div>
+        <input type="file" id="fPad" accept="audio/*,.m4a,.mp4,.aac,.mp3,.wav,.ogg,.oga,.flac" multiple hidden>
+        <div class="pads" id="userPads" style="margin-top:10px"></div>
+
+        <div class="note"><b>M4A / AAC is fully supported</b> — drop your files in as they are. Clips decode to raw audio in memory at roughly <b>23 MB per minute</b>, so aim for <b>1–10 s pads</b> and <b>loops up to ~5 min</b>; over 15 min asks first, over 250 MB is refused. Because AAC and MP3 both bake a few dozen milliseconds of silence into the file, loops get an automatic <b>SEAM</b> trim so they repeat without a tick — toggle it per track to compare. Nothing is ever uploaded; decoding happens in this browser. For the whole remote table to hear it, share your screen <b>with system audio</b> enabled.</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="status">
+    <span>&gt; READY<span class="cur"></span></span>
+    <span class="ok">LIFE SUPPORT: NOMINAL</span>
+    <span class="fault">JUMP DRIVE: FAULT [ULF]</span>
+    <span class="ok">LANTERN: ONLINE</span>
+    <span id="stAudio" class="ok">AUDIO: STANDBY</span>
+  </div>
+</div>
+
+<script>
+function two(n){return String(n).padStart(2,"0")}
+
+/* ─────────────────── boot sequence ─────────────────── */
+const BOOT=[
+ "KEEPER OS  2.4.1   NODE 03   THE GRAVEYARD",
+ "",
+ "CORE MEMORY .............. 8192K   <span class='ok'>OK</span>",
+ "LIFE SUPPORT / DEEPBREATH-2 ...... <span class='ok'>NOMINAL</span>",
+ "LANTERN ARRAY ............ <span class='ok'>ONLINE</span>",
+ "CRYO BANK  A/B/C ......... <span class='ok'>8 PODS SEALED</span>",
+ "TRAM CONTROL ............. <span class='ok'>READY</span>",
+ "JUMP DRIVE ............... <span class='err'>FAULT — UNSTABLE LOCAL FIELD</span>",
+ "CREW MANIFEST ............ 4 REGISTERED / <span class='err'>1 DECEASED</span>",
+ "",
+ "TEMPORAL INDEX ........... <span class='err'>ERR</span>",
+ "TEMPORAL INDEX ........... <span class='err'>ERR</span>",
+ "TEMPORAL INDEX ........... <span class='err'>ERR</span>",
+ "",
+ "<span class='ok'>KEEPER READY.</span>"
+];
+let bootDone=false;
+function endBoot(){if(bootDone)return;bootDone=true;
+ const b=document.getElementById("boot");b.classList.add("gone");}
+(function runBoot(){
+ const host=document.getElementById("bootlog");
+ if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){endBoot();return;}
+ let i=0;
+ (function next(){
+   if(bootDone)return;
+   if(i>=BOOT.length){setTimeout(endBoot,620);return;}
+   const d=document.createElement("div");d.className="bl";d.innerHTML=BOOT[i]||"&nbsp;";host.appendChild(d);
+   i++;setTimeout(next,BOOT[i-1]===""?90:135);
+ })();
+})();
+
+/* ─────────────────── tabs ─────────────────── */
+let CUR="keeper";
+function show(p){
+ CUR=p;
+ document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.p===p)));
+ document.querySelectorAll(".panel").forEach(s=>s.classList.toggle("on",s.id==="p-"+p));
+ if(p==="keeper")setTimeout(()=>{const l=document.getElementById("log");if(l)l.scrollTop=l.scrollHeight;},0);
+}
+
+/* ─────────────────── KEEPER dialogue (player-safe) ─────────────────── */
+const CODES=["KJ67","XX1X","4FX6","A2W3"];
+const T={
+ root:{idle:true,opts:[["Ship status","status"],["Crew status","crew"],["Operations","ops"],["Database","db"],["General enquiry","gen"]]},
+ status:{lines:["<span class='u'>&gt; SHIP STATUS</span>",
+   "<span class='k'>KEEPER: Jump drive is OFFLINE. <span class='err'>Unstable Local Field</span> safeguard engaged.</span>",
+   "<span class='k'>KEEPER: Thrusters nominal, but unable to overcome an external force acting on the hull.</span>",
+   "<span class='k'>KEEPER: Hull integrity is degrading. Life support nominal.</span>"],
+   opts:[["Why is the jump drive offline?","ulf"],["Main menu","root"]]},
+ ulf:{lines:["<span class='k'>KEEPER: The Unstable Local Field safeguard blocks a jump while jump-space energy is present in the local field. Overriding it requires a Command Code.</span>"],
+   opts:[["Enter a Command Code","code"],["Main menu","root"]]},
+ crew:{lines:["<span class='u'>&gt; CREW STATUS</span>",
+   "<span class='k'>KEEPER: TULLY — active. GINA — active. FURN — active, condition variable.</span>",
+   "<span class='k'>KEEPER: CAPTAIN GREY — <span class='err'>deceased. Cause: cryopod malfunction.</span></span>"],
+   opts:[["Main menu","root"]]},
+ ops:{lines:["<span class='u'>&gt; OPERATIONS</span>",
+   "<span class='k'>KEEPER: Available — comm links, module detach and dock, life support, Tram control. Some operations require a Command Code.</span>"],
+   opts:[["Open a comm link","comm"],["Detach / dock a module","code"],["Tram control","code"],["Main menu","root"]]},
+ comm:{lines:["<span class='k'>KEEPER: State the destination module. …Request complete.</span>"],opts:[["Main menu","root"]]},
+ db:{lines:["<span class='u'>&gt; DATABASE</span>",
+   "<span class='k'>KEEPER: On file — survey data for <span class='ok'>78 unexplored star systems</span>, and my own core.</span>",
+   "<span class='k'>KEEPER: This archive is held on a removable, briefcase-sized hard drive.</span>"],
+   opts:[["Query a system scan","dbq"],["Main menu","root"]]},
+ dbq:{lines:["<span class='k'>KEEPER: Specify a system designation. …No further detail available at this terminal.</span>"],opts:[["Main menu","root"]]},
+ gen:{lines:["<span class='k'>KEEPER: Please clarify your request.</span>"],
+   opts:[["What is outside the window?","void"],["Are we in a time loop?","loop"],["Where are we?","pos"],["Main menu","root"]]},
+ void:{lines:["<span class='k'>KEEPER: Sensors detect a temporal anomaly of unknown classification in the local field.</span>",
+   "<span class='k'>KEEPER: Recommend immediate departure. …Departure is currently unavailable.</span>"],opts:[["Main menu","root"]]},
+ loop:{lines:["<span class='k'>KEEPER: I have no record of a time loop.</span>",
+   "<span class='sys'>KEEPER: …I have answered this question before. I have no record of answering it.</span>"],opts:[["Main menu","root"]]},
+ pos:{lines:["<span class='k'>KEEPER: Sector SQ79. Survey in progress.</span>",
+   "<span class='k'>KEEPER: Station-keeping is <span class='err'>unavailable.</span> We are drifting. I cannot arrest it.</span>"],opts:[["Main menu","root"]]},
+ code:{lines:["<span class='k'>KEEPER: That action requires a Command Code.</span>"],code:true,opts:[["Cancel","root"]]}
+};
+const LET="ABCDEFGH";
+let node="root";
+const log=()=>document.getElementById("log");
+function typeLines(a){let i=0;(function n(){if(i>=a.length)return;
+ const d=document.createElement("div");d.className="l";d.innerHTML=a[i];log().appendChild(d);
+ log().scrollTop=log().scrollHeight;i++;setTimeout(n,190);})();}
+function goNode(to,label){
+ if(!T[to].idle){const d=document.createElement("div");d.className="l u";d.textContent="> "+label.toUpperCase();
+   log().appendChild(d);log().scrollTop=log().scrollHeight;}
+ node=to;draw(T[to].idle===true);
+}
+const IDLE_ART=[
+"        ___________________________________        ",
+"       /                                   \\       ",
+"      |   K  E  E  P  E  R                  |      ",
+"      |   shipboard intelligence  ·  v2.4.1 |      ",
+"       \\___________________________________/       "].join("\n");
+function draw(reset){
+ const n=T[node];
+ if(reset)log().innerHTML="";
+ if(n.idle){
+   log().innerHTML='<div class="standby"><pre>'+IDLE_ART+'</pre><div class="cl">SESSION OPEN · AWAITING INPUT</div></div>'+
+     '<div class="l k">KEEPER: Hello, I\'m Keeper. What\'s your name?<span class="cur"></span></div>';
+ }else{ typeLines(n.lines); }
+ const menu=document.getElementById("menu"),cb=document.getElementById("codebar");
+ menu.innerHTML="";cb.innerHTML="";
+ n.opts.forEach(([label,to],i)=>{
+   const b=document.createElement("button");
+   b.className="mi"+(to==="root"?" back":"");
+   b.innerHTML=`<span class="key">[${LET[i]}]</span><span>${label}</span>`;
+   b.onclick=()=>goNode(to,label);
+   menu.appendChild(b);
+ });
+ if(n.code){
+   cb.className="codebar";
+   cb.innerHTML='<label for="ci">COMMAND CODE</label><input id="ci" maxlength="4" placeholder="····" autocomplete="off"><button class="btn" id="cgo">TRANSMIT</button>';
+   const inp=cb.querySelector("#ci");
+   const send=()=>{const v=(inp.value||"").toUpperCase().trim();if(!v)return;
+     const a=document.createElement("div");a.className="l u";a.textContent="> CODE "+v;log().appendChild(a);
+     const r=document.createElement("div");r.className="l";
+     r.innerHTML=CODES.includes(v)?"<span class='ok'>KEEPER: Code accepted. Request complete.</span>"
+       :"<span class='err'>KEEPER: I'm sorry, that Command Code is not recognized.</span>";
+     log().appendChild(r);log().scrollTop=log().scrollHeight;inp.value="";inp.focus();};
+   cb.querySelector("#cgo").onclick=send;
+   inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send();}});
+   setTimeout(()=>inp.focus(),60);
+ }else{cb.className="";}
+}
+draw(true);
+
+/* letter keys pick menu options while the Keeper tab is up */
+document.addEventListener("keydown",e=>{
+ if(!bootDone){endBoot();return;}
+ const t=e.target.tagName;
+ if(t==="INPUT"||t==="TEXTAREA"||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(CUR!=="keeper")return;
+ const i=LET.indexOf(e.key.toUpperCase());
+ if(i<0)return;
+ const b=document.querySelectorAll("#menu .mi")[i];
+ if(b){e.preventDefault();b.click();}
+});
+
+/* ─────────────────── MED SCAN tracker ─────────────────── */
+const EFF=["No effect.","Crawling skin — all BODY [-].","+1d5 Stress (roll once on reaching L2).",
+ "Visions — all SANITY [-].","+1d5 Stress (roll once on reaching L4).","PANIC CHECK every 10 minutes."];
+const lv={};
+function crewInit(){
+ const h=document.getElementById("crew");h.innerHTML="";
+ for(let i=1;i<=4;i++){const id="C"+i;if(!(id in lv))lv[id]=0;
+   const d=document.createElement("div");d.className="crewbox";d.id="box-"+id;
+   d.innerHTML=`<div class="cid">CREW ${two(i)}</div>
+     <div class="row"><button class="sq" aria-label="decrease" onclick="adj('${id}',-1)">-</button>
+       <span class="n" id="n-${id}">0</span>
+       <button class="sq" aria-label="increase" onclick="adj('${id}',1)">+</button>
+       <span class="bars" id="b-${id}"></span></div>
+     <div class="eff" id="e-${id}">Level 0 — no effect.</div>`;
+   h.appendChild(d);paint(id);}
+}
+function paint(id){
+ const v=lv[id];
+ document.getElementById("n-"+id).textContent=v;
+ document.getElementById("b-"+id).innerHTML="<b>"+"▓".repeat(v)+"</b>"+"░".repeat(5-v);
+ document.getElementById("e-"+id).textContent="Level "+v+" — "+EFF[v];
+ document.getElementById("box-"+id).classList.toggle("crit",v>=5);
+}
+function adj(id,d){lv[id]=Math.max(0,Math.min(5,lv[id]+d));paint(id);}
+crewInit();
+
+/* ═══════════════════ AUDIO ENGINE (all local, CSP-safe) ═══════════════════
+   sources → in → lo-fi filter → shaper → (dry + convolver) → master → out
+   plus a crackle noise bed straight into master.
+   ======================================================================== */
+let AC=null,N=null;
+const FX={master:80,lofi:30,reverb:25,crackle:15};
+function meter(v){const f=Math.round(v/10);return "<b>"+"▓".repeat(f)+"</b>"+"░".repeat(10-f);}
+function paintDials(){for(const k in FX){
+  const m=document.getElementById("m-"+k);if(m)m.innerHTML=meter(FX[k]);
+  const b=document.getElementById("v-"+k);if(b)b.textContent=FX[k];}}
+function ensureAudio(){
+ if(AC){if(AC.state==="suspended")AC.resume();return AC;}
+ AC=new (window.AudioContext||window.webkitAudioContext)();
+ const inG=AC.createGain();
+ const lofi=AC.createBiquadFilter();lofi.type="lowpass";lofi.frequency.value=18000;
+ const sh=AC.createWaveShaper();sh.curve=curve(0);
+ const dry=AC.createGain();dry.gain.value=1;
+ const cv=AC.createConvolver();cv.buffer=ir(1.9,3.0);
+ const wet=AC.createGain();wet.gain.value=0;
+ const mas=AC.createGain();mas.gain.value=.8;
+ inG.connect(lofi);lofi.connect(sh);sh.connect(dry);sh.connect(cv);cv.connect(wet);
+ dry.connect(mas);wet.connect(mas);mas.connect(AC.destination);
+ const cr=AC.createBufferSource();cr.buffer=crackleBuf(4);cr.loop=true;
+ const crG=AC.createGain();crG.gain.value=0;cr.connect(crG);crG.connect(mas);cr.start();
+ N={inG,lofi,sh,dry,cv,wet,mas,crG};
+ for(const k in FX)applyFx(k);
+ const s=document.getElementById("stAudio");if(s){s.textContent="AUDIO: LIVE";s.className="";s.style.color="var(--amber)";}
+ return AC;
+}
+function ir(sec,dec){const r=AC.sampleRate,l=Math.floor(r*sec),b=AC.createBuffer(2,l,r);
+ for(let c=0;c<2;c++){const d=b.getChannelData(c);
+   for(let i=0;i<l;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/l,dec);}return b;}
+function crackleBuf(sec){const r=AC.sampleRate,l=Math.floor(r*sec),b=AC.createBuffer(1,l,r),d=b.getChannelData(0);
+ for(let i=0;i<l;i++){let v=(Math.random()*2-1)*.012;if(Math.random()<.0007)v+=(Math.random()*2-1)*.9;d[i]=v;}return b;}
+function curve(a){const n=1024,c=new Float32Array(n),k=a*80;
+ for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=k>0?((1+k)*x)/(1+k*Math.abs(x)):x;}return c;}
+function applyFx(k){if(!N)return;const v=FX[k]/100;
+ if(k==="master")N.mas.gain.value=v;
+ if(k==="lofi"){N.lofi.frequency.value=18000*Math.pow(.05,v);N.sh.curve=curve(v);}
+ if(k==="reverb")N.wet.gain.value=v*.9;
+ if(k==="crackle")N.crG.gain.value=v*.25;}
+function setFx(k,val){FX[k]=+val;paintDials();ensureAudio();applyFx(k);}
+paintDials();
+
+function fire(buf){ensureAudio();const s=AC.createBufferSource();s.buffer=buf;s.connect(N.inG);s.start();return s;}
+function tone(freqs,dur,type){ensureAudio();const g=AC.createGain();g.connect(N.inG);const t=AC.currentTime;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+ freqs.forEach(f=>{const o=AC.createOscillator();o.type=type||"sine";o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+dur);});}
+function noise(dur){ensureAudio();const r=AC.sampleRate,l=Math.floor(r*dur),b=AC.createBuffer(1,l,r),d=b.getChannelData(0);
+ for(let i=0;i<l;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/l,2);fire(b);}
+let hum=null;
+function toggleHum(b){ensureAudio();
+ if(hum){hum.stop();hum=null;b.classList.remove("on");return;}
+ const g=AC.createGain();g.gain.value=.18;g.connect(N.inG);
+ const o1=AC.createOscillator();o1.type="sine";o1.frequency.value=56;o1.connect(g);
+ const o2=AC.createOscillator();o2.type="triangle";o2.frequency.value=112;
+ const g2=AC.createGain();g2.gain.value=.3;o2.connect(g2);g2.connect(g);
+ o1.start();o2.start();hum={stop(){o1.stop();o2.stop();}};b.classList.add("on");}
+let klax=null;
+function toggleKlax(b){ensureAudio();
+ if(klax){klax.stop();klax=null;b.classList.remove("on");return;}
+ const g=AC.createGain();g.gain.value=.22;g.connect(N.inG);
+ const o=AC.createOscillator();o.type="sawtooth";o.frequency.value=220;o.connect(g);
+ const lf=AC.createOscillator();lf.type="sine";lf.frequency.value=2.2;
+ const lg=AC.createGain();lg.gain.value=.22;lf.connect(lg);lg.connect(g.gain);
+ o.start();lf.start();klax={stop(){o.stop();lf.stop();}};b.classList.add("on");}
+const GEN=[
+ {l:"RESET CHIME",s:"3 tone",f:()=>tone([660,880],1.2)},
+ {l:"WAKE TONE",s:"cryo cycle",f:()=>tone([392,523,659],1.6)},
+ {l:"STATIC BURST",s:"0.5 s",f:()=>noise(.5)},
+ {l:"SHIP HUM",s:"hold",t:toggleHum},
+ {l:"KLAXON",s:"hold",t:toggleKlax}
+];
+(function pads(){const h=document.getElementById("genPads");
+ GEN.forEach(g=>{const b=document.createElement("button");b.className="pad";
+   b.innerHTML=g.l+'<span class="sub">'+g.s+'</span>';
+   b.onclick=g.t?()=>g.t(b):g.f;h.appendChild(b);});})();
+
+/* ── user files ── */
+function fmt(s){const m=Math.floor(s/60),x=Math.round(s%60);return m?`${m}:${two(x)}`:`${s.toFixed(1)}s`;}
+/* AAC/MP3 encoders pad the file with silence; find the real audible span so
+   looping doesn't tick. Returns {a,b} seconds. */
+function seam(buf){
+ const ch=buf.getChannelData(0),n=ch.length,th=0.004;
+ let a=0,b=n-1;
+ while(a<n&&Math.abs(ch[a])<th)a++;
+ while(b>a&&Math.abs(ch[b])<th)b--;
+ if(a>=b)return {a:0,b:buf.duration};
+ return {a:a/buf.sampleRate,b:(b+1)/buf.sampleRate};
+}
+async function load(files,cb){ensureAudio();
+ for(const f of files){
+   if(f.size>250*1024*1024){alert(f.name+" is "+(f.size/1048576).toFixed(0)+" MB — too large to decode safely.");continue;}
+   try{
+     const buf=await AC.decodeAudioData(await f.arrayBuffer());
+     if(buf.duration>900&&!confirm(f.name+" runs "+fmt(buf.duration)+" (~"+Math.round(buf.duration*.384)+" MB in memory). Load it anyway?"))continue;
+     cb(f.name.replace(/\.[^.]+$/,""),buf);
+   }catch(e){alert("Couldn't decode "+f.name+".\nTry M4A, MP3, WAV, OGG or FLAC.");}
+ }}
+function wire(zone,input,cb){
+ const z=document.getElementById(zone),i=document.getElementById(input);
+ z.onclick=()=>i.click();
+ i.onchange=()=>{load(i.files,cb);i.value="";};
+ z.ondragover=e=>{e.preventDefault();z.classList.add("drag");};
+ z.ondragleave=()=>z.classList.remove("drag");
+ z.ondrop=e=>{e.preventDefault();z.classList.remove("drag");load(e.dataTransfer.files,cb);};
+}
+let ln=0;const L={};
+function addLoop(name,buf){
+ const id="L"+(ln++),sm=seam(buf);
+ L[id]={buf,src:null,g:null,trim:true,sm};
+ const r=document.createElement("div");r.className="trk";r.id="r-"+id;
+ r.innerHTML=`<button class="btn" onclick="playLoop('${id}',this)">PLAY</button>
+   <span class="nm"></span><span class="du">${fmt(buf.duration)}</span>
+   <button class="btn on" title="trim encoder padding so the loop seam is silent" onclick="trim('${id}',this)">SEAM</button>
+   <input type="range" min="0" max="100" value="70" aria-label="loop level" oninput="vol('${id}',this.value)">
+   <button class="rm" title="remove" onclick="rmLoop('${id}')">x</button>`;
+ r.querySelector(".nm").textContent=name;
+ document.getElementById("loopList").appendChild(r);
+}
+function playLoop(id,b){ensureAudio();const t=L[id];
+ if(t.src){t.src.stop();t.src=null;b.classList.remove("on");b.textContent="PLAY";return;}
+ const g=AC.createGain();g.gain.value=.7;g.connect(N.inG);
+ const s=AC.createBufferSource();s.buffer=t.buf;s.loop=true;
+ if(t.trim){s.loopStart=t.sm.a;s.loopEnd=t.sm.b;}
+ s.connect(g);s.start(0,t.trim?t.sm.a:0);
+ t.src=s;t.g=g;b.classList.add("on");b.textContent="STOP";}
+function trim(id,b){const t=L[id];t.trim=!t.trim;b.classList.toggle("on",t.trim);
+ if(t.src){const pb=document.querySelector("#r-"+id+" .btn");t.src.stop();t.src=null;pb.textContent="PLAY";pb.classList.remove("on");}}
+function vol(id,v){if(L[id]&&L[id].g)L[id].g.gain.value=v/100;}
+function rmLoop(id){if(L[id]&&L[id].src)L[id].src.stop();delete L[id];
+ const r=document.getElementById("r-"+id);if(r)r.remove();}
+function addPad(name,buf){
+ const b=document.createElement("button");b.className="pad";
+ b.innerHTML='<span></span><span class="sub">'+fmt(buf.duration)+'</span>';
+ b.firstChild.textContent=name;
+ b.onclick=()=>fire(buf);
+ document.getElementById("userPads").appendChild(b);}
+wire("dzLoop","fLoop",addLoop);
+wire("dzPad","fPad",addPad);
+</script>
