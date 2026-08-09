@@ -1,0 +1,25 @@
+{
+  "id": "echoes-audio-filters",
+  "title": "Echoes — Audio Filters",
+  "description": "Runs Foundry's own audio channels through lo-fi, reverb, crackle and tape-wow filters, with presets. The GM drives the sliders; every connected client applies the same chain locally, so the whole table hears it.",
+  "version": "1.0.2",
+  "compatibility": {
+    "minimum": "12",
+    "verified": "13"
+  },
+  "authors": [
+    {
+      "name": "Built for the Echoes in the Graveyard one-shot"
+    }
+  ],
+  "esmodules": [
+    "scripts/echoes-filters.js"
+  ],
+  "styles": [
+    "styles/echoes-filters.css"
+  ],
+  "socket": true,
+  "url": "https://github.com/lukelaugh-jpg/echoes-keeper",
+  "manifest": "https://lukelaugh-jpg.github.io/echoes-keeper/foundry/module.json",
+  "download": "https://lukelaugh-jpg.github.io/echoes-keeper/foundry/echoes-audio-filters.zip"
+}
